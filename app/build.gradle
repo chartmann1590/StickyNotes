@@ -60,11 +60,8 @@ android {
                             "ca-app-pub-3940256099942544~3347511713"
                     )
             ]
-            buildConfigField "String", "ADMOB_NATIVE_AD_UNIT_ID", "\"${readProp("ADMOB_NATIVE_AD_UNIT_ID", "ADMOB_NATIVE_AD_UNIT_ID", "ca-app-pub-3940256099942544/2247696110")}\""
             buildConfigField "String", "ADMOB_BANNER_AD_UNIT_ID", "\"${readProp("ADMOB_BANNER_AD_UNIT_ID", "ADMOB_BANNER_AD_UNIT_ID", "ca-app-pub-3940256099942544/6300978111")}\""
-            buildConfigField "String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"${readProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "ca-app-pub-3940256099942544/1033173712")}\""
-            buildConfigField "String", "PRIVACY_POLICY_URL", "\"${readProp("PRIVACY_POLICY_URL", "PRIVACY_POLICY_URL", "https://YOUR_USERNAME.github.io/StickyNotes/privacy-policy.html")}\""
-            buildConfigField "String", "SUPPORT_URL", "\"https://buymeacoffee.com/charleshartmann\""
+            buildConfigField "String", "PRIVACY_POLICY_URL", "\"${readProp("PRIVACY_POLICY_URL", "PRIVACY_POLICY_URL", "https://chartmann1590.github.io/StickyNotes/privacy-policy.html")}\""
         }
         release {
             minifyEnabled false
@@ -75,16 +72,14 @@ android {
                             "ca-app-pub-8382831211800454~8911433768"
                     )
             ]
-            buildConfigField "String", "ADMOB_NATIVE_AD_UNIT_ID", "\"${readProp("ADMOB_NATIVE_AD_UNIT_ID", "ADMOB_NATIVE_AD_UNIT_ID", "ca-app-pub-8382831211800454/3024860021")}\""
             buildConfigField "String", "ADMOB_BANNER_AD_UNIT_ID", "\"${readProp("ADMOB_BANNER_AD_UNIT_ID", "ADMOB_BANNER_AD_UNIT_ID", "ca-app-pub-8382831211800454/9040438036")}\""
-            buildConfigField "String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"${readProp("ADMOB_INTERSTITIAL_AD_UNIT_ID", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "ca-app-pub-8382831211800454/4165369859")}\""
-            buildConfigField "String", "PRIVACY_POLICY_URL", "\"${readProp("PRIVACY_POLICY_URL", "PRIVACY_POLICY_URL", "https://YOUR_USERNAME.github.io/StickyNotes/privacy-policy.html")}\""
-            buildConfigField "String", "SUPPORT_URL", "\"https://buymeacoffee.com/charleshartmann\""
+            buildConfigField "String", "PRIVACY_POLICY_URL", "\"${readProp("PRIVACY_POLICY_URL", "PRIVACY_POLICY_URL", "https://chartmann1590.github.io/StickyNotes/privacy-policy.html")}\""
             if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
                 signingConfig signingConfigs.release
             } else {
-                println("Release signing properties are missing. Falling back to debug signing.")
-                signingConfig signingConfigs.debug
+                // Never ship a debug-signed release. Without signing properties the release
+                // build is left unsigned and cannot be uploaded by mistake.
+                println("Release signing properties are missing. The release build will be unsigned.")
             }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

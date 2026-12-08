@@ -25,19 +25,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.charles.stickynotes.databinding.ActivityMainBinding;
-import com.google.android.gms.ads.AdListener;
-import com.google.android.gms.ads.AdLoader;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
-import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.initialization.InitializationStatus;
 import com.google.android.gms.ads.initialization.OnInitializationCompleteListener;
-import com.google.android.gms.ads.interstitial.InterstitialAd;
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
-import com.google.android.gms.ads.nativead.NativeAd;
-import com.google.android.gms.ads.nativead.NativeAdOptions;
-import com.google.android.gms.ads.nativead.NativeAdView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.ump.ConsentInformation;
@@ -50,8 +43,8 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private FirebaseAnalytics firebaseAnalytics;
-    private InterstitialAd interstitialAd;
-    private NativeAd nativeAd;
+    private AdView bannerView;
+    private ConsentInformation consentInformation;
     private final StickyNote note = new StickyNote();
     private int currentNoteIndex = 0;
     private ArrayAdapter<String> noteListAdapter;
@@ -86,6 +79,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
+        MenuItem privacyOptions = menu.findItem(R.id.action_privacy_options);
+        if (privacyOptions != null) {
+            privacyOptions.setVisible(consentInformation != null
+                    && consentInformation.getPrivacyOptionsRequirementStatus()
+                    == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED);
+        }
         return true;
     }
 
@@ -129,8 +128,8 @@ public class MainActivity extends AppCompatActivity {
             openInCustomTab(BuildConfig.PRIVACY_POLICY_URL);
             return true;
         }
-        if (id == R.id.action_support) {
-            openInCustomTab(BuildConfig.SUPPORT_URL);
+        if (id == R.id.action_privacy_options) {
+            UserMessagingPlatform.showPrivacyOptionsForm(this, formError -> invalidateOptionsMenu());
             return true;
         }
         if (id == R.id.action_about) {
@@ -239,7 +238,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startConsentFlow() {
-        ConsentInformation consentInformation = UserMessagingPlatform.getConsentInformation(this);
+        consentInformation = UserMessagingPlatform.getConsentInformation(this);
         ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
         consentInformation.requestConsentInfoUpdate(
                 this,
@@ -253,6 +252,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onConsentFormDismissed(@Nullable FormError formError) {
+        invalidateOptionsMenu();
+        if (consentInformation != null && !consentInformation.canRequestAds()) {
+            return;
+        }
         MobileAds.initialize(this, new OnInitializationCompleteListener() {
             @Override
             public void onInitializationComplete(@NonNull InitializationStatus initializationStatus) {
@@ -262,100 +265,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadAllAds() {
-        loadBanner();
-        loadNativeAd();
-        loadInterstitial();
-    }
-
-    private void loadBanner() {
-        AdView adView = binding.adView;
-        adView.loadAd(new AdRequest.Builder().build());
-    }
-
-    private void loadNativeAd() {
-        FrameLayout slot = binding.nativeAdContainer;
-        AdLoader adLoader = new AdLoader.Builder(this, BuildConfig.ADMOB_NATIVE_AD_UNIT_ID)
-                .forNativeAd(ad -> {
-                    if (isFinishing() || isDestroyed()) {
-                        ad.destroy();
-                        return;
-                    }
-                    if (nativeAd != null) {
-                        nativeAd.destroy();
-                        nativeAd = null;
-                    }
-                    nativeAd = ad;
-                    NativeAdView adView = (NativeAdView) getLayoutInflater()
-                            .inflate(R.layout.layout_native_ad, slot, false);
-                    slot.removeAllViews();
-                    slot.addView(adView);
-                    populateNativeAdView(ad, adView);
-                })
-                .withAdListener(new AdListener() {
-                    @Override
-                    public void onAdFailedToLoad(@NonNull LoadAdError adError) {
-                        // Leave slot empty on failure
-                    }
-                })
-                .withNativeAdOptions(new NativeAdOptions.Builder().build())
-                .build();
-        adLoader.loadAd(new AdRequest.Builder().build());
-    }
-
-    private void populateNativeAdView(@NonNull NativeAd nativeAd, @NonNull NativeAdView adView) {
-        adView.setMediaView(adView.findViewById(R.id.ad_media));
-        adView.setHeadlineView(adView.findViewById(R.id.ad_headline));
-        adView.setBodyView(adView.findViewById(R.id.ad_body));
-        adView.setCallToActionView(adView.findViewById(R.id.ad_call_to_action));
-        adView.setIconView(adView.findViewById(R.id.ad_app_icon));
-        adView.setAdvertiserView(adView.findViewById(R.id.ad_advertiser));
-
-        ((TextView) adView.getHeadlineView()).setText(nativeAd.getHeadline());
-        if (nativeAd.getBody() == null) {
-            adView.getBodyView().setVisibility(View.INVISIBLE);
-        } else {
-            adView.getBodyView().setVisibility(View.VISIBLE);
-            ((TextView) adView.getBodyView()).setText(nativeAd.getBody());
+        if (bannerView != null) {
+            return;
         }
-        if (nativeAd.getCallToAction() == null) {
-            adView.getCallToActionView().setVisibility(View.INVISIBLE);
-        } else {
-            adView.getCallToActionView().setVisibility(View.VISIBLE);
-            ((TextView) adView.getCallToActionView()).setText(nativeAd.getCallToAction());
-        }
-        if (nativeAd.getIcon() == null) {
-            adView.getIconView().setVisibility(View.GONE);
-        } else {
-            ((ImageView) adView.getIconView()).setImageDrawable(nativeAd.getIcon().getDrawable());
-            adView.getIconView().setVisibility(View.VISIBLE);
-        }
-        if (nativeAd.getAdvertiser() == null) {
-            adView.getAdvertiserView().setVisibility(View.INVISIBLE);
-        } else {
-            adView.getAdvertiserView().setVisibility(View.VISIBLE);
-            ((TextView) adView.getAdvertiserView()).setText(nativeAd.getAdvertiser());
-        }
-        adView.setNativeAd(nativeAd);
-    }
-
-    private void loadInterstitial() {
-        AdRequest adRequest = new AdRequest.Builder().build();
-        InterstitialAd.load(
-                this,
-                BuildConfig.ADMOB_INTERSTITIAL_AD_UNIT_ID,
-                adRequest,
-                new InterstitialAdLoadCallback() {
-                    @Override
-                    public void onAdLoaded(@NonNull InterstitialAd ad) {
-                        interstitialAd = ad;
-                    }
-
-                    @Override
-                    public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                        interstitialAd = null;
-                    }
-                }
-        );
+        bannerView = new AdView(this);
+        bannerView.setAdUnitId(BuildConfig.ADMOB_BANNER_AD_UNIT_ID);
+        bannerView.setAdSize(AdSize.BANNER);
+        binding.adViewContainer.removeAllViews();
+        binding.adViewContainer.addView(bannerView);
+        bannerView.loadAd(new AdRequest.Builder().build());
     }
 
     public void updateWidget() {
@@ -365,9 +283,7 @@ public class MainActivity extends AppCompatActivity {
     public void saveButton(View v) {
         persistCurrentEditor();
         updateWidget();
-        if (interstitialAd != null) {
-            interstitialAd.show(this);
-        }
+        refreshNotesList();
         Toast.makeText(this, R.string.toast_saved, Toast.LENGTH_SHORT).show();
     }
 
@@ -379,12 +295,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (binding != null) {
-            binding.adView.destroy();
-        }
-        if (nativeAd != null) {
-            nativeAd.destroy();
-            nativeAd = null;
+        if (bannerView != null) {
+            bannerView.destroy();
+            bannerView = null;
         }
         super.onDestroy();
     }

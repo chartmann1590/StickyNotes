@@ -86,14 +86,6 @@
                         android:layout_weight="1" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <FrameLayout
-                android:id="@+id/native_ad_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:minHeight="0dp"
-                tools:layout_height="120dp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
@@ -116,12 +108,10 @@
         android:fitsSystemWindows="true"
         android:orientation="vertical">
 
-        <com.google.android.gms.ads.AdView
-            android:id="@+id/ad_view"
+        <FrameLayout
+            android:id="@+id/ad_view_container"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:adSize="BANNER"
-            app:adUnitId="@string/admob_banner_placeholder" />
+            android:layout_height="wrap_content" />
     </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
